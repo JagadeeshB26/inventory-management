@@ -1,42 +1,47 @@
 <template>
   <div class="app">
-    <header class="top-nav">
-      <div class="nav-container">
-        <div class="logo">
-          <h1>{{ t('nav.companyName') }}</h1>
-          <span class="subtitle">{{ t('nav.subtitle') }}</span>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-logo">
+          <span class="sidebar-company">{{ t('nav.companyName') }}</span>
+          <span class="sidebar-subtitle">{{ t('nav.subtitle') }}</span>
         </div>
-        <nav class="nav-tabs">
-          <router-link to="/" :class="{ active: $route.path === '/' }">
-            {{ t('nav.overview') }}
-          </router-link>
-          <router-link to="/inventory" :class="{ active: $route.path === '/inventory' }">
-            {{ t('nav.inventory') }}
-          </router-link>
-          <router-link to="/orders" :class="{ active: $route.path === '/orders' }">
-            {{ t('nav.orders') }}
-          </router-link>
-          <router-link to="/spending" :class="{ active: $route.path === '/spending' }">
-            {{ t('nav.finance') }}
-          </router-link>
-          <router-link to="/demand" :class="{ active: $route.path === '/demand' }">
-            {{ t('nav.demandForecast') }}
-          </router-link>
-          <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
-            Reports
+        <nav class="sidebar-nav">
+          <router-link
+            v-for="item in navItems"
+            :key="item.path"
+            :to="item.path"
+            class="nav-item"
+            :class="{ 'nav-active': isActive(item.path) }"
+          >
+            <span class="nav-icon">{{ item.icon }}</span>
+            <span class="nav-label">{{ item.label }}</span>
           </router-link>
         </nav>
+      </div>
+      <div class="sidebar-bottom">
         <LanguageSwitcher />
         <ProfileMenu
           @show-profile-details="showProfileDetails = true"
           @show-tasks="showTasks = true"
         />
       </div>
-    </header>
-    <FilterBar />
-    <main class="main-content">
-      <router-view />
-    </main>
+    </aside>
+
+    <!-- Main area -->
+    <div class="main-area">
+      <!-- Top bar -->
+      <header class="top-bar">
+        <span class="top-bar-title">{{ pageTitle }}</span>
+        <FilterBar />
+      </header>
+
+      <!-- Content -->
+      <main class="main-content">
+        <router-view />
+      </main>
+    </div>
 
     <ProfileDetailsModal
       :is-open="showProfileDetails"
@@ -56,6 +61,7 @@
 
 <script>
 import { ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
@@ -77,9 +83,35 @@ export default {
   setup() {
     const { currentUser } = useAuth()
     const { t } = useI18n()
+    const route = useRoute()
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
+
+    const navItems = [
+      { path: '/', label: 'Overview', icon: '◈' },
+      { path: '/inventory', label: 'Inventory', icon: '▦' },
+      { path: '/orders', label: 'Orders', icon: '☰' },
+      { path: '/spending', label: 'Finance', icon: '◎' },
+      { path: '/demand', label: 'Demand Forecast', icon: '↗' },
+      { path: '/reports', label: 'Reports', icon: '≡' },
+      { path: '/restocking', label: 'Restocking', icon: '⟳' },
+    ]
+
+    const isActive = (path) => path === '/' ? route.path === '/' : route.path.startsWith(path)
+
+    const pageTitle = computed(() => {
+      const titles = {
+        '/': 'Overview',
+        '/inventory': 'Inventory',
+        '/orders': 'Orders',
+        '/spending': 'Finance',
+        '/demand': 'Demand Forecast',
+        '/reports': 'Reports',
+        '/restocking': 'Restocking'
+      }
+      return titles[route.path] || ''
+    })
 
     // Merge mock tasks from currentUser with API tasks
     const tasks = computed(() => {
@@ -150,6 +182,10 @@ export default {
 
     return {
       t,
+      route,
+      navItems,
+      isActive,
+      pageTitle,
       showProfileDetails,
       showTasks,
       tasks,
@@ -178,102 +214,139 @@ body {
 
 .app {
   display: flex;
-  flex-direction: column;
   min-height: 100vh;
 }
 
-.top-nav {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-  position: sticky;
+/* ── Sidebar ── */
+.sidebar {
+  position: fixed;
+  left: 0;
   top: 0;
+  height: 100vh;
+  width: 240px;
   z-index: 100;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
-.nav-container {
-  max-width: 1600px;
-  margin: 0 auto;
+.sidebar-top {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-logo {
+  padding: 20px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.sidebar-company {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.sidebar-subtitle {
+  font-size: 0.75rem;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.sidebar-nav {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
   display: flex;
   align-items: center;
-  padding: 0 2rem;
-  height: 70px;
-}
-
-.nav-container > .nav-tabs {
-  margin-left: auto;
-  margin-right: 1rem;
-}
-
-.nav-container > .language-switcher {
-  margin-right: 1rem;
-}
-
-.logo {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-
-.logo h1 {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.subtitle {
-  font-size: 0.813rem;
-  color: #64748b;
-  font-weight: 400;
-  padding-left: 0.75rem;
-  border-left: 1px solid #e2e8f0;
-}
-
-.nav-tabs {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.nav-tabs a {
-  padding: 0.625rem 1.25rem;
-  color: #64748b;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.938rem;
+  gap: 10px;
+  padding: 8px 12px;
   border-radius: 6px;
-  transition: all 0.2s ease;
-  position: relative;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #94a3b8;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+  border-left: 3px solid transparent;
 }
 
-.nav-tabs a:hover {
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+}
+
+.nav-item.nav-active {
+  background: rgba(59, 130, 246, 0.12);
+  color: #f1f5f9;
+  border-left: 3px solid #3b82f6;
+  padding-left: 9px;
+}
+
+.nav-icon {
+  font-size: 0.875rem;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-bottom {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Main area ── */
+.main-area {
+  margin-left: 240px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+/* ── Top bar ── */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+}
+
+.top-bar-title {
+  font-size: 1rem;
+  font-weight: 600;
   color: #0f172a;
-  background: #f1f5f9;
 }
 
-.nav-tabs a.active {
-  color: #2563eb;
-  background: #eff6ff;
-}
-
-.nav-tabs a.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #2563eb;
-}
-
+/* ── Content ── */
 .main-content {
   flex: 1;
-  max-width: 1600px;
-  width: 100%;
-  margin: 0 auto;
   padding: 1.5rem 2rem;
+  overflow-y: auto;
 }
 
+/* ── Page header ── */
 .page-header {
   margin-bottom: 1.5rem;
 }
@@ -291,6 +364,7 @@ body {
   font-size: 0.938rem;
 }
 
+/* ── Stats grid ── */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -343,12 +417,20 @@ body {
   color: #2563eb;
 }
 
+/* ── Card ── */
 .card {
   background: white;
   border-radius: 10px;
   padding: 1.25rem;
   border: 1px solid #e2e8f0;
   margin-bottom: 1.25rem;
+  box-shadow: none;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 .card-header {
@@ -367,6 +449,7 @@ body {
   letter-spacing: -0.025em;
 }
 
+/* ── Table ── */
 .table-container {
   overflow-x: auto;
 }
@@ -407,6 +490,7 @@ tbody tr:hover {
   background: #f8fafc;
 }
 
+/* ── Badge ── */
 .badge {
   display: inline-block;
   padding: 0.313rem 0.75rem;
@@ -467,6 +551,7 @@ tbody tr:hover {
   color: #1e40af;
 }
 
+/* ── States ── */
 .loading {
   text-align: center;
   padding: 3rem;

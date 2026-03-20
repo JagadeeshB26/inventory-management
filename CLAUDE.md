@@ -16,6 +16,7 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 
 ### Skills
 - **backend-api-test** skill: Use when writing or modifying tests in `tests/backend` directory with pytest and FastAPI TestClient
+- **saas-ui-redesign** skill: Use when redesigning the UI into a modern SaaS-style interface with vertical sidebar layout
 
 ### MCP Tools
 - **ALWAYS use GitHub MCP tools** (`mcp__github__*`) for ALL GitHub operations
@@ -31,9 +32,10 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 ## Quick Start
 
 ```bash
-# Backend
+# Backend (use pip if uv is not installed)
 cd server
 uv run python main.py
+# OR: pip install -r requirements.txt && python main.py
 
 # Frontend
 cd client
@@ -52,6 +54,9 @@ npm install && npm run dev
 - `GET /api/dashboard/summary` - All filters
 - `GET /api/demand`, `/api/backlog` - No filters
 - `GET /api/spending/*` - Summary, monthly, categories, transactions
+- `GET /api/restocking/recommendations?budget=<float>` - Greedy budget allocation, SKU-driven from inventory
+- `POST /api/restocking/orders` - Submit restocking order (in-memory, resets on restart)
+- `GET /api/restocking/orders` - List submitted restocking orders
 
 ## Common Issues
 1. Use unique keys in v-for (not `index`) - use `sku`, `month`, etc.
@@ -59,16 +64,25 @@ npm install && npm run dev
 3. Update Pydantic models when changing JSON data structure
 4. Inventory filters don't support month (no time dimension)
 5. Revenue goals: $800K/month single, $9.6M YTD all months
+6. **SKU mismatch**: `demand_forecasts.json` SKUs (e.g. `WDG-001`) differ from `inventory.json` SKUs (e.g. `PCB-001`). The restocking recommendations endpoint iterates `inventory_items` as primary and joins demand forecasts optionally — never iterate demand_forecasts as primary or you'll get zero results.
+7. **Restocking orders are in-memory**: The `restocking_orders` list in `main.py` resets on server restart — expected behavior for this demo.
 
 ## File Locations
 - Views: `client/src/views/*.vue`
 - API Client: `client/src/api.js`
 - Backend: `server/main.py`, `server/mock_data.py`
 - Data: `server/data/*.json`
-- Styles: `client/src/App.vue`
+- Styles: `client/src/App.vue` (also holds global CSS design tokens)
+- Architecture docs: `docs/architecture.html`
+- Skills: `.claude/skills/*/SKILL.md`
+
+## Coding Standards
+- Always document non-obvious logic changes with comments
 
 ## Design System
-- Colors: Slate/gray (#0f172a, #64748b, #e2e8f0)
+- Layout: Dark 240px fixed sidebar (`#0f172a`) + sticky 56px white top bar + `#f8fafc` content area
+- Colors: Slate/gray (#0f172a, #64748b, #e2e8f0), accent blue #3b82f6
 - Status: green/blue/yellow/red
 - Charts: Custom SVG, CSS Grid for layouts
 - No emojis in UI
+- Cards: flat white with border `#e2e8f0`, hover shadow only
